@@ -38,12 +38,12 @@ announcer_enabled: true
 announcer_random: false
 announce_interval: 300
 
-# Configuration du son joué avec chaque annonce
+# Son joué à chaque joueur avec chaque annonce (astuce, rappel) : son, volume et hauteur (vide ou none : aucun son).
 sound:
   enabled: true
-  sound_name: BLOCK_NOTE_BLOCK_PLING
-  volume: 10
-  pitch: 0.5
+  sound_name: BLOCK_NOTE_BLOCK_HARP
+  volume: 0.5
+  pitch: 1.2
 
 # Mode réseau (SHNetwork). Les annonces automatiques ne tournent que sur le serveur meneur (tâche 'shmessageannouncer') :
 # il choisit l'annonce, fait avancer la liste et la publie ; chaque serveur l'envoie à ses propres joueurs au même

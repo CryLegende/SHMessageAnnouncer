@@ -39,13 +39,19 @@ public class ConfigManager {
         this.announceInterval = config.getInt("announce_interval", 300);
 
         this.soundEnabled = config.getBoolean("sound.enabled", false);
-        this.soundName = sound(config.getString("sound.sound_name", "BLOCK_NOTE_BLOCK_PLING"));
+        String rawSound = config.getString("sound.sound_name", "BLOCK_NOTE_BLOCK_HARP");
+        if (rawSound == null || rawSound.isBlank() || rawSound.trim().equalsIgnoreCase("none")) {
+            // Son vide ou none : les annonces partent sans son
+            this.soundEnabled = false;
+            rawSound = "BLOCK_NOTE_BLOCK_HARP";
+        }
+        this.soundName = sound(rawSound);
         if (this.soundName == null) {
             plugin.getLogger().warning("Invalid sound name in config.yml: " + config.getString("sound.sound_name") + ". Using default.");
-            this.soundName = Sound.BLOCK_NOTE_BLOCK_PLING;
+            this.soundName = Sound.BLOCK_NOTE_BLOCK_HARP;
         }
-        this.soundVolume = (float) config.getDouble("sound.volume", 1.0);
-        this.soundPitch = (float) config.getDouble("sound.pitch", 1.0);
+        this.soundVolume = (float) config.getDouble("sound.volume", 0.5);
+        this.soundPitch = (float) config.getDouble("sound.pitch", 1.2);
 
         this.intervalList = config.getStringList("interval_announcement_list");
         this.announcementsSection = config.getConfigurationSection("announcements");
