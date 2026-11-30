@@ -49,7 +49,7 @@ sound:
 # il choisit l'annonce, fait avancer la liste et la publie ; chaque serveur l'envoie à ses propres joueurs au même
 # moment, avec le même son, en évaluant les placeholders pour chacun d'eux. Si le meneur tombe, un autre serveur reprend
 # la rotation là où elle s'était arrêtée. Le config.yml doit être le même sur tous les serveurs.
-# Sans SHNetwork, ou avec actif: false, chaque serveur fait tourner ses annonces comme avant.
+# Sans SHNetwork, ou avec actif: false, chaque serveur fait tourner ses propres annonces.
 # Demande un redémarrage : actif, canal.
 reseau:
   actif: true

@@ -4,9 +4,9 @@
 
 # SHMessageAnnouncer
 
-*A modern message announcer with MiniMessage and PAPI support.*
+*Annonces automatiques à intervalle régulier, en MiniMessage, avec les placeholders de PlaceholderAPI.*
 
-<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
+<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale%20%C2%B7%20Lobby-3aa655?style=for-the-badge" alt="SkyHand Opale · Lobby">
 
 </div>
 
@@ -14,16 +14,16 @@
 
 ## Présentation
 
-A modern message announcer with MiniMessage and PAPI support.
+Annonces automatiques à intervalle régulier, en MiniMessage, avec les placeholders de PlaceholderAPI.
 
-Utilisé sur : **Opale**.
+Utilisé sur : **Opale · Lobby**.
 
 Avec `SHNetwork`, une seule rotation d'annonces tourne pour tous les serveurs Opale (voir « Mode réseau »). Sans lui, le plugin se comporte comme sur un serveur seul : chaque serveur fait tourner ses annonces.
 
 ## Dépendances
 
 - Obligatoires : `PlaceholderAPI`
-- Facultatives : `SHNetwork` (mode réseau)
+- Optionnelles : `SHNetwork` (mode réseau)
 
 ## Mode réseau
 
@@ -37,7 +37,7 @@ Le mode réseau ne s'active que si `SHNetwork` est chargé et que `reseau.actif`
   - `/shmessageannouncer announce <id>` envoie l'annonce à tous les joueurs de tous les serveurs, sans toucher à l'ordre ; chaque serveur évalue les placeholders pour chacun de ses joueurs.
   - `/shmessageannouncer announce <id> <joueur>` emprunte les placeholders d'un joueur, où qu'il soit sur le réseau : seul son serveur connaît ses données, il évalue donc l'annonce pour lui et les autres serveurs reçoivent le texte fini.
   - `/shmessageannouncer send <joueur> <id>` atteint le joueur où qu'il soit sur le réseau.
-  - `/shmessageannouncer start` et `/shmessageannouncer stop` valent pour tout le réseau. L'état n'est pas gardé au redémarrage : au démarrage, `announcer_enabled` décide, comme avant.
+  - `/shmessageannouncer start` et `/shmessageannouncer stop` valent pour tout le réseau. L'état n'est pas gardé au redémarrage : au démarrage, `announcer_enabled` décide.
   - `/shmessageannouncer reload` ne relit la configuration que de ce serveur. Sur le meneur, le minuteur repart du début de la liste.
 - **Reprise.** Le verrou de meneur est renouvelé chaque seconde ; si le meneur s'arrête ou perd Redis, un autre serveur prend la main en quelques secondes et relance le minuteur d'un délai `announce_interval` neuf.
 
@@ -54,16 +54,16 @@ Au démarrage, la console indique `SHNetwork détecté : une seule rotation d'an
 
 ## Commandes
 
-La commande est `/shmessageannouncer` (alias `/msa`). Toutes les sous-commandes marchent depuis la console. Sans argument, une ligne d'usage donne les sous-commandes que vous avez le droit d'utiliser.
+La commande est `/shmessageannouncer`. Toutes les sous-commandes marchent depuis la console. Sans argument, une ligne d'usage donne les sous-commandes que vous avez le droit d'utiliser.
 
-| Commande | Description | Permission |
-|---|---|---|
-| `/shmessageannouncer start` | Démarre les annonces automatiques (tout le réseau avec SHNetwork). | `shmessageannouncer.admin.start` |
-| `/shmessageannouncer stop` | Arrête les annonces automatiques (tout le réseau avec SHNetwork). | `shmessageannouncer.admin.stop` |
-| `/shmessageannouncer reload` | Recharge `config.yml` et `messages.yml` sur ce serveur ; si l'un est invalide, rien ne change et le message donne le fichier et l'erreur. | `shmessageannouncer.admin.reload` |
-| `/shmessageannouncer list <active\|all>` | Liste les annonces de la rotation, ou toutes les annonces. | `shmessageannouncer.admin.list` |
-| `/shmessageannouncer announce <id> [joueur]` | Envoie une annonce à tous les joueurs (tous les serveurs avec SHNetwork), avec les placeholders du joueur donné. | `shmessageannouncer.admin.announce` |
-| `/shmessageannouncer send <joueur> <id>` | Envoie une annonce à un joueur. | `shmessageannouncer.admin.send` |
+| Commande | Alias | Description | Permission |
+|---|---|---|---|
+| `/shmessageannouncer start` | `/msa start` | Démarre les annonces automatiques (tout le réseau avec SHNetwork). | `shmessageannouncer.admin.start` |
+| `/shmessageannouncer stop` | `/msa stop` | Arrête les annonces automatiques (tout le réseau avec SHNetwork). | `shmessageannouncer.admin.stop` |
+| `/shmessageannouncer reload` | `/msa reload` | Recharge `config.yml` et `messages.yml` sur ce serveur ; si l'un est invalide, rien ne change et le message donne le fichier et l'erreur. | `shmessageannouncer.admin.reload` |
+| `/shmessageannouncer list <active\|all>` | `/msa list <active\|all>` | Liste les annonces de la rotation, ou toutes les annonces. | `shmessageannouncer.admin.list` |
+| `/shmessageannouncer announce <id> [joueur]` | `/msa announce <id> [joueur]` | Envoie une annonce à tous les joueurs (tous les serveurs avec SHNetwork), avec les placeholders du joueur donné. | `shmessageannouncer.admin.announce` |
+| `/shmessageannouncer send <joueur> <id>` | `/msa send <joueur> <id>` | Envoie une annonce à un joueur. | `shmessageannouncer.admin.send` |
 
 ## Permissions
 
