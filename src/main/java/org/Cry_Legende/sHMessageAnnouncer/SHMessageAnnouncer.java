@@ -43,7 +43,7 @@ public final class SHMessageAnnouncer extends JavaPlugin {
         this.announcementManager = new AnnouncementManager(this);
 
         // Avant le premier chargement : avec SHNetwork, seul le meneur lance le minuteur
-        saveDefaultConfig();
+        configManager.load();
         enableNetwork();
         loadPlugin(false);
 
@@ -66,11 +66,11 @@ public final class SHMessageAnnouncer extends JavaPlugin {
      * ne sont résolues qu'ici : sans lui, rien n'est chargé et le plugin garde son fonctionnement d'origine.
      */
     private void enableNetwork() {
-        if (!getConfig().getBoolean("reseau.actif", true)) return;
+        if (!configManager.getConfig().getBoolean("reseau.actif", true)) return;
         if (!Bukkit.getPluginManager().isPluginEnabled("SHNetwork")) return;
         try {
             NetBus bus = ShNetworkBus.open();
-            NetworkAnnouncer announcer = new NetworkAnnouncer(this, bus, getConfig().getString("reseau.canal", "messageannouncer"));
+            NetworkAnnouncer announcer = new NetworkAnnouncer(this, bus, configManager.getConfig().getString("reseau.canal", "messageannouncer"));
             announcer.enable();
             network = announcer;
             getLogger().info("SHNetwork détecté : une seule rotation d'annonces pour tout le réseau.");
@@ -88,7 +88,9 @@ public final class SHMessageAnnouncer extends JavaPlugin {
      * @return vrai si tout a été rechargé
      */
     public boolean reload(CommandSender sender) {
-        saveDefaultConfig();
+        if (!new File(getDataFolder(), "config.yml").exists()) {
+            saveResource("config.yml", false);
+        }
         for (String name : new String[]{"config.yml", "messages.yml"}) {
             try {
                 new YamlConfiguration().load(new File(getDataFolder(), name));
@@ -109,8 +111,9 @@ public final class SHMessageAnnouncer extends JavaPlugin {
     public void loadPlugin(boolean isReload) {
         if (isReload) {
             stopTask();
+            // Au démarrage, config.yml est déjà lu (avant le mode réseau)
+            configManager.load();
         }
-        configManager.load();
         messageManager.load();
         announcementManager.loadAnnouncements();
 

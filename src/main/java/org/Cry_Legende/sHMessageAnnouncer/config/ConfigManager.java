@@ -1,15 +1,20 @@
 package org.Cry_Legende.sHMessageAnnouncer.config;
 
+import org.Cry_Legende.sHMessageAnnouncer.FichierConfig;
+import org.Cry_Legende.sHMessageAnnouncer.NomsJeu;
 import org.Cry_Legende.sHMessageAnnouncer.SHMessageAnnouncer;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 public class ConfigManager {
@@ -24,15 +29,33 @@ public class ConfigManager {
     private float soundPitch;
     private List<String> intervalList;
     private ConfigurationSection announcementsSection;
+    // config.yml lu par FichierConfig : complété des options nouvelles du jar, valeurs du jar par défaut
+    private volatile YamlConfiguration config = new YamlConfiguration();
+
+    /** La rotation et les annonces sont celles du serveur : les exemples du jar n'y sont jamais ajoutés. */
+    private static final String[] CONTENT = {"interval_announcement_list", "announcements"};
 
     public ConfigManager(SHMessageAnnouncer plugin) {
         this.plugin = plugin;
     }
 
+    /**
+     * Lit config.yml (créé depuis le jar s'il manque, complété des options nouvelles du jar). Un fichier illisible
+     * donne les valeurs du jar, sans annonce.
+     */
     public void load() {
-        plugin.saveDefaultConfig();
-        plugin.reloadConfig();
-        FileConfiguration config = plugin.getConfig();
+        YamlConfiguration config;
+        try {
+            config = FichierConfig.charger(plugin, "config.yml", CONTENT);
+        } catch (IOException | InvalidConfigurationException e) {
+            plugin.getLogger().severe("config.yml is invalid, using the defaults of the jar: " + e.getMessage());
+            config = new YamlConfiguration();
+            InputStream in = plugin.getResource("config.yml");
+            if (in != null) {
+                config.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
+            }
+        }
+        this.config = config;
 
         this.announcerEnabledOnStart = config.getBoolean("announcer_enabled", true);
         this.random = config.getBoolean("announcer_random", false);
@@ -58,7 +81,7 @@ public class ConfigManager {
 
         if (this.announcementsSection == null) {
             plugin.getLogger().severe("The 'announcements' section is missing from your config.yml! Creating a new one.");
-            this.announcementsSection = plugin.getConfig().createSection("announcements");
+            this.announcementsSection = config.createSection("announcements");
         }
     }
 
@@ -66,17 +89,12 @@ public class ConfigManager {
      * Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup).
      */
     static Sound sound(String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        String s = raw.trim();
-        if (s.indexOf(':') >= 0 || s.indexOf('.') >= 0) {
-            NamespacedKey key = NamespacedKey.fromString(s.toLowerCase(Locale.ROOT));
-            return key == null ? null : Registry.SOUND_EVENT.get(key);
-        }
-        try {
-            return (Sound) Sound.class.getField(s.toUpperCase(Locale.ROOT)).get(null);
-        } catch (ReflectiveOperationException | ClassCastException e) {
-            return null;
-        }
+        return NomsJeu.son(raw, null, null);
+    }
+
+    /** config.yml tel qu'il a été chargé (valeurs du jar pour les options absentes). */
+    public YamlConfiguration getConfig() {
+        return config;
     }
 
     /**

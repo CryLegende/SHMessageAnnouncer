@@ -3,13 +3,15 @@ package org.Cry_Legende.sHMessageAnnouncer.config;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.Cry_Legende.sHMessageAnnouncer.FichierConfig;
 import org.Cry_Legende.sHMessageAnnouncer.SHMessageAnnouncer;
 import org.Cry_Legende.sHMessageAnnouncer.util.TextUtil;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
-import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -32,11 +34,15 @@ public class MessageManager {
      * Keys missing from the server's file (added by a newer version) are taken from the messages.yml of the jar.
      */
     public void load() {
-        File messagesFile = new File(plugin.getDataFolder(), "messages.yml");
-        if (!messagesFile.exists()) {
-            plugin.saveResource("messages.yml", false);
+        FileConfiguration loaded;
+        try {
+            // Le fichier du serveur reçoit d'abord les textes nouveaux du jar
+            loaded = FichierConfig.charger(plugin, "messages.yml");
+        } catch (IOException | InvalidConfigurationException e) {
+            plugin.getLogger().severe("messages.yml is invalid, using the texts of the jar: " + e.getMessage());
+            loaded = new YamlConfiguration();
         }
-        apply(YamlConfiguration.loadConfiguration(messagesFile));
+        apply(loaded);
     }
 
     /** Applies an already parsed messages.yml (used by the reload, after validation). */
