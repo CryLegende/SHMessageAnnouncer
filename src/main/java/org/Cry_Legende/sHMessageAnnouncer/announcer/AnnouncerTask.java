@@ -36,7 +36,7 @@ public class AnnouncerTask extends BukkitRunnable {
             return; // Don't announce to an empty server
         }
 
-        List<String> activeAnnouncements = plugin.getConfigManager().getIntervalList();
+        List<String> activeAnnouncements = announcementManager.getRotation();
         if (activeAnnouncements.isEmpty()) {
             return;
         }

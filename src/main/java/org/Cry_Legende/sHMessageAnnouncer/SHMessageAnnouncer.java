@@ -32,6 +32,7 @@ public final class SHMessageAnnouncer extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        declarePermissions();
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") == null) {
             getLogger().severe("PlaceholderAPI not found! This plugin is required.");
             Bukkit.getPluginManager().disablePlugin(this);
@@ -59,6 +60,19 @@ public final class SHMessageAnnouncer extends JavaPlugin {
             network.disable();
         }
         stopTask();
+    }
+
+    /**
+     * Après un chargement à chaud, le serveur n'enregistre pas les permissions de plugin.yml : sans ce passage, les
+     * sous-commandes ne seraient accordées qu'aux opérateurs déclarés par nom.
+     */
+    private void declarePermissions() {
+        var pluginManager = getServer().getPluginManager();
+        for (org.bukkit.permissions.Permission permission : getPluginMeta().getPermissions()) {
+            if (pluginManager.getPermission(permission.getName()) == null) {
+                pluginManager.addPermission(permission);
+            }
+        }
     }
 
     /**
@@ -158,7 +172,7 @@ public final class SHMessageAnnouncer extends JavaPlugin {
         if (announcerTask != null && !announcerTask.isCancelled()) {
             return; // Déjà en cours
         }
-        if (configManager.getIntervalList().isEmpty()) {
+        if (announcementManager.getRotation().isEmpty()) {
             getLogger().warning("Announcer interval list is empty. Auto-announcer will not start.");
             return;
         }

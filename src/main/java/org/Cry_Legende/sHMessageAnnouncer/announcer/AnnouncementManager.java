@@ -7,171 +7,104 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.Cry_Legende.sHMessageAnnouncer.SHMessageAnnouncer;
 import org.Cry_Legende.sHMessageAnnouncer.announcement.Announcement;
-import org.Cry_Legende.sHMessageAnnouncer.config.ConfigManager;
 import org.Cry_Legende.sHMessageAnnouncer.util.TextUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
-import org.json.JSONException;
-import org.json.JSONObject;
 
-import java.io.File;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.logging.Level;
 
 public class AnnouncementManager {
     private final SHMessageAnnouncer plugin;
-    private final Map<String, Announcement> announcements = new HashMap<>();
     private final MiniMessage miniMessage = MiniMessage.miniMessage();
+    // Remplacés d'un bloc à chaque chargement : jamais lus à moitié remplis, d'où qu'on les lise
+    private volatile Map<String, Announcement> announcements = Map.of();
+    private volatile List<String> rotation = List.of();
 
     public AnnouncementManager(SHMessageAnnouncer plugin) {
         this.plugin = plugin;
     }
 
     /**
-     * Loads announcements from the configuration.
-     * It first checks if the config needs to be converted from the old JSON format.
-     * If so, it performs a one-time conversion.
-     * Afterwards, it loads the announcements, translating legacy '&' codes before parsing.
+     * Loads announcements from the configuration. Legacy '&' codes are translated before parsing, and every line
+     * without a placeholder is turned into its final text and component once, so that sending it costs nothing more
+     * than the send itself.
      */
     public void loadAnnouncements() {
-        announcements.clear();
-
-        if (needsConversion()) {
-            plugin.getLogger().info("Old configuration format detected. Starting automatic conversion...");
-            convertAndSaveConfig();
-            plugin.getLogger().info("Conversion complete! Your old config was backed up as config.yml.old");
-            plugin.getLogger().info("The plugin will now use the new MiniMessage format.");
-        }
-
+        Map<String, Announcement> loaded = new LinkedHashMap<>();
         ConfigurationSection section = plugin.getConfigManager().getAnnouncementsSection();
-        if (section == null) return;
-
-        for (String id : section.getKeys(false)) {
-            List<String> rawLines = section.getStringList(id);
-            List<Component> processedLines = new ArrayList<>();
-
-            for (String rawLine : rawLines) {
-                // Translate legacy '&' codes into MiniMessage tags before parsing.
-                String translatedLine = TextUtil.translateLegacyCodes(rawLine);
-                processedLines.add(miniMessage.deserialize(translatedLine));
-            }
-            announcements.put(id, new Announcement(id, processedLines));
-        }
-        plugin.getLogger().info("Loaded " + announcements.size() + " announcements.");
-    }
-
-    /**
-     * Checks if the config file is using the old JSON format.
-     * It does this by inspecting the first line of the first announcement.
-     *
-     * @return true if conversion is needed, false otherwise.
-     */
-    private boolean needsConversion() {
-        ConfigurationSection section = plugin.getConfigManager().getAnnouncementsSection();
-        if (section == null || section.getKeys(false).isEmpty()) {
-            return false;
-        }
-
-        String firstId = section.getKeys(false).iterator().next();
-        List<String> lines = section.getStringList(firstId);
-        if (lines.isEmpty()) {
-            return false;
-        }
-
-        String firstLine = lines.get(0).trim();
-        return firstLine.startsWith("{") && firstLine.endsWith("}");
-    }
-
-    /**
-     * Performs the one-time conversion process from legacy JSON to modern MiniMessage.
-     */
-    private void convertAndSaveConfig() {
-        ConfigManager configManager = plugin.getConfigManager();
-        ConfigurationSection section = configManager.getAnnouncementsSection();
-        Map<String, List<String>> convertedAnnouncements = new LinkedHashMap<>();
-
-        for (String id : section.getKeys(false)) {
-            List<String> oldLines = section.getStringList(id);
-            List<String> newLines = new ArrayList<>();
-            for (String oldLine : oldLines) {
-                newLines.add(convertLegacyJsonToMiniMessageString(oldLine));
-            }
-            convertedAnnouncements.put(id, newLines);
-        }
-
-        File configFile = new File(plugin.getDataFolder(), "config.yml");
-        File oldConfigFile = new File(plugin.getDataFolder(), "config.yml.old");
-        if (oldConfigFile.exists()) {
-            oldConfigFile.delete();
-        }
-        if (!configFile.renameTo(oldConfigFile)) {
-            plugin.getLogger().severe("Could not back up old config.yml! Aborting conversion.");
-            return;
-        }
-
-        plugin.reloadConfig();
-        configManager.saveConvertedConfig(convertedAnnouncements);
-    }
-
-    /**
-     * Converts a single line of legacy JSON text into a MiniMessage string.
-     * This method also handles the '&' codes within the JSON text.
-     *
-     * @param jsonString The old JSON string.
-     * @return A modern MiniMessage string.
-     */
-    private String convertLegacyJsonToMiniMessageString(String jsonString) {
-        try {
-            JSONObject json = new JSONObject(jsonString);
-            String text = json.optString("text", "");
-
-            // Use the utility to translate '&' codes found inside the JSON text.
-            String miniMessageText = TextUtil.translateLegacyCodes(text);
-
-            if (json.has("clickEvent")) {
-                JSONObject clickEventJson = json.getJSONObject("clickEvent");
-                String action = clickEventJson.optString("action", "").toLowerCase();
-                String value = clickEventJson.optString("value", "");
-                value = value.replace("'", "\\'");
-
-                switch (action) {
-                    case "run_command":
-                        return "<click:run_command:'" + value + "'>" + miniMessageText + "</click>";
-                    case "suggest_command":
-                        return "<click:suggest_command:'" + value + "'>" + miniMessageText + "</click>";
-                    case "open_url":
-                        return "<click:open_url:'" + value + "'>" + miniMessageText + "</click>";
+        if (section != null) {
+            for (String id : section.getKeys(false)) {
+                List<Announcement.Line> lines = new ArrayList<>();
+                for (String rawLine : section.getStringList(id)) {
+                    lines.add(Announcement.Line.parse(miniMessage, rawLine));
                 }
+                loaded.put(id, new Announcement(id, List.copyOf(lines)));
             }
-            return miniMessageText;
-
-        } catch (JSONException e) {
-            return jsonString;
         }
+        announcements = Collections.unmodifiableMap(loaded);
+
+        // A rotation entry without a definition would be a silent gap of one full interval: it is skipped and reported.
+        List<String> active = new ArrayList<>();
+        for (String id : plugin.getConfigManager().getIntervalList()) {
+            if (loaded.containsKey(id)) {
+                active.add(id);
+            } else {
+                plugin.getLogger().warning("Announcement '" + id + "' is in interval_announcement_list but is not defined in 'announcements': skipped.");
+            }
+        }
+        rotation = List.copyOf(active);
+        plugin.getLogger().info("Loaded " + loaded.size() + " announcements.");
+    }
+
+    /** Ids of the automatic rotation that have a definition, in the order of interval_announcement_list. */
+    public List<String> getRotation() {
+        return rotation;
     }
 
     /**
-     * Sends an announcement to a specific audience.
-     * It handles PlaceholderAPI and also translates any legacy '&' codes
-     * that might come from the placeholders themselves.
+     * Sends an announcement to a specific audience, with the placeholders of {@code papiParser}.
      *
      * @param audience   The audience to send the message to.
      * @param id         The ID of the announcement to send.
      * @param papiParser The player to use for parsing PlaceholderAPI placeholders.
      */
     public void sendAnnouncement(Audience audience, String id, Player papiParser) {
-        List<String> lines = render(id, papiParser);
-        if (lines == null) return;
-        sendRendered(audience, lines);
+        Announcement announcement = announcements.get(id);
+        if (announcement == null) return;
+        send(audience, components(announcement, papiParser, new HashMap<>()));
     }
 
     /**
      * Envoie l'annonce à tous les joueurs de ce serveur, chacun avec ses propres placeholders, ou avec ceux de
-     * {@code papiParser} s'il est donné.
+     * {@code papiParser} s'il est donné (alors évaluée une seule fois). Un joueur dont l'évaluation échoue ne coupe pas
+     * l'envoi aux autres.
      */
     public void broadcast(String id, Player papiParser) {
+        Announcement announcement = announcements.get(id);
+        if (announcement == null) return;
+        // Texte évalué -> composant : deux joueurs qui voient la même ligne partagent le même composant
+        Map<String, Component> evaluated = new HashMap<>();
+        List<Component> common = papiParser != null ? components(announcement, papiParser, evaluated) : null;
+        int failed = 0;
         for (Player player : Bukkit.getOnlinePlayers()) {
-            sendAnnouncement(player, id, papiParser != null ? papiParser : player);
+            try {
+                send(player, common != null ? common : components(announcement, player, evaluated));
+            } catch (RuntimeException e) {
+                if (failed++ == 0) {
+                    plugin.getLogger().log(Level.WARNING, "Announcement '" + id + "' failed for " + player.getName() + ", the other players still get it", e);
+                }
+            }
+        }
+        if (failed > 1) {
+            plugin.getLogger().warning("Announcement '" + id + "' failed for " + (failed - 1) + " other player(s).");
         }
     }
 
@@ -184,32 +117,23 @@ public class AnnouncementManager {
         Announcement announcement = announcements.get(id);
         if (announcement == null) return null;
 
-        List<String> lines = new ArrayList<>();
-        for (Component line : announcement.lines()) {
-            // Serialize component to string to parse PAPI
-            String serializedLine = miniMessage.serialize(line);
-            String papiParsedLine = PlaceholderAPI.setPlaceholders(papiParser, serializedLine);
-
-            // Translate legacy '&' codes that might be returned by PlaceholderAPI
-            lines.add(TextUtil.translateLegacyCodes(papiParsedLine));
+        List<String> lines = new ArrayList<>(announcement.lines().size());
+        for (Announcement.Line line : announcement.lines()) {
+            lines.add(line.dynamic() ? evaluate(line, papiParser) : line.text());
         }
         return lines;
     }
 
     /** Envoie des lignes déjà évaluées, puis joue le son configuré. */
     public void sendRendered(Audience audience, List<String> lines) {
-        for (String finalLine : lines) {
-            // Deserialize the final, fully processed string and send it
-            audience.sendMessage(miniMessage.deserialize(finalLine));
-        }
-
-        playSound(audience);
+        send(audience, parse(lines));
     }
 
-    /** Envoie des lignes déjà évaluées à tous les joueurs de ce serveur. */
+    /** Envoie des lignes déjà évaluées à tous les joueurs de ce serveur (lignes lues une seule fois). */
     public void broadcastRendered(List<String> lines) {
+        List<Component> components = parse(lines);
         for (Player player : Bukkit.getOnlinePlayers()) {
-            sendRendered(player, lines);
+            send(player, components);
         }
     }
 
@@ -219,9 +143,8 @@ public class AnnouncementManager {
      * @param audience The audience to play the sound to.
      */
     public void playSound(Audience audience) {
-        ConfigManager config = plugin.getConfigManager();
-        if (config.isSoundEnabled()) {
-            Sound sound = Sound.sound(config.getSoundName(), Sound.Source.MASTER, config.getSoundVolume(), config.getSoundPitch());
+        Sound sound = plugin.getConfigManager().getSound();
+        if (sound != null) {
             audience.playSound(sound);
         }
     }
@@ -231,6 +154,45 @@ public class AnnouncementManager {
     }
 
     public Set<String> getAnnouncementIds() {
-        return Collections.unmodifiableSet(announcements.keySet());
+        return announcements.keySet();
+    }
+
+    /** Composants de l'annonce pour un joueur : les lignes fixes telles quelles, les autres évaluées. */
+    private List<Component> components(Announcement announcement, Player papiParser, Map<String, Component> evaluated) {
+        List<Component> result = new ArrayList<>(announcement.lines().size());
+        for (Announcement.Line line : announcement.lines()) {
+            if (!line.dynamic()) {
+                result.add(line.fixed());
+                continue;
+            }
+            String text = evaluate(line, papiParser);
+            Component component = evaluated.get(text);
+            if (component == null) {
+                component = miniMessage.deserialize(text);
+                evaluated.put(text, component);
+            }
+            result.add(component);
+        }
+        return result;
+    }
+
+    /** Placeholders de PlaceholderAPI, puis codes &amp; que ceux-ci auraient rendus. */
+    private static String evaluate(Announcement.Line line, Player papiParser) {
+        return TextUtil.translateLegacyCodes(PlaceholderAPI.setPlaceholders(papiParser, line.template()));
+    }
+
+    private List<Component> parse(List<String> lines) {
+        List<Component> components = new ArrayList<>(lines.size());
+        for (String line : lines) {
+            components.add(miniMessage.deserialize(line));
+        }
+        return components;
+    }
+
+    private void send(Audience audience, List<Component> lines) {
+        for (Component line : lines) {
+            audience.sendMessage(line);
+        }
+        playSound(audience);
     }
 }

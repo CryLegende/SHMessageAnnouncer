@@ -57,7 +57,8 @@ reseau:
   canal: messageannouncer
 
 # Liste des annonces à diffuser à intervalle régulier.
-# Les noms doivent correspondre aux annonces définies ci-dessous.
+# Les noms doivent correspondre aux annonces définies ci-dessous : un nom sans annonce est ignoré (la console le
+# signale au chargement) et la rotation passe à la suivante.
 interval_announcement_list:
 - vote
 - trade
