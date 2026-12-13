@@ -12,6 +12,8 @@
 
 ---
 
+> **Archivé.** Ce plugin n'est plus installé : ses commandes et ses réglages vivent dans le module correspondant de [SHCommands](https://github.com/CryLegende/SHCommands) depuis la version 1.9.0.
+
 ## Présentation
 
 Annonces automatiques à intervalle régulier, en MiniMessage, avec les placeholders de PlaceholderAPI.
